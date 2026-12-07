@@ -1,5 +1,19 @@
 // =========================================================================
-// 1. MULTI-SPORT CATALOG & NEPALI RUPEE (RS.) HOURLY RATES
+// 1. BACKEND CONNECTION CONFIG (Rust + PostgreSQL on 127.0.0.1:8080)
+// =========================================================================
+const API_URL = "http://127.0.0.1:8080";
+const ARENA_VAULT_CREDS = {
+  email: "apex_arena_master@local.app",
+  password: "apex_arena_master_2026_key"
+};
+
+let backendConnected = false;
+let offlineNotified = false;
+let bookingsCache = JSON.parse(localStorage.getItem("apex_bookings_npr") || "[]");
+let vipMembersCache = JSON.parse(localStorage.getItem("apex_vips_npr") || "[]");
+
+// =========================================================================
+// 2. MULTI-SPORT CATALOG & NEPALI RUPEE (RS.) HOURLY RATES
 // =========================================================================
 const SPORTS = [
   {
@@ -78,22 +92,126 @@ const TIME_SLOTS = [
 ];
 
 // =========================================================================
-// 2. DATA LAYER (Isolated so we can link to your Rust + PostgreSQL backend)
+// 3. RUST + POSTGRESQL API CLIENT
 // =========================================================================
-function getBookings() {
-  return JSON.parse(localStorage.getItem("apex_bookings_npr") || "[]");
+function updateDbStatusBadge(isOnline, labelText) {
+  let badge = document.getElementById("db-sync-pill");
+  if (!badge) {
+    const statusWrap = document.querySelector(".broadcast-status");
+    if (!statusWrap) return;
+    badge = document.createElement("div");
+    badge.id = "db-sync-pill";
+    badge.className = "ticker-pill";
+    statusWrap.prepend(badge);
+  }
+
+  const dotColor = isOnline ? "#22c55e" : "#e10600";
+  badge.innerHTML = `<span class="live-dot" style="background:${dotColor}"></span> ${labelText}`;
 }
 
-function saveBookings(list) {
-  localStorage.setItem("apex_bookings_npr", JSON.stringify(list));
+async function ensureBackendToken(forceRefresh = false) {
+  let token = localStorage.getItem("apex_backend_token");
+  if (token && !forceRefresh) return token;
+
+  let res = await fetch(`${API_URL}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(ARENA_VAULT_CREDS)
+  });
+
+  if (res.status === 400 || res.status === 401 || res.status === 404) {
+    res = await fetch(`${API_URL}/auth/signup`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(ARENA_VAULT_CREDS)
+    });
+  }
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.token) {
+    throw new Error(data.error || "Backend authentication failed");
+  }
+
+  localStorage.setItem("apex_backend_token", data.token);
+  return data.token;
+}
+
+async function apiRequest(path, options = {}) {
+  let token = await ensureBackendToken(false);
+  const headers = {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${token}`,
+    ...(options.headers || {})
+  };
+
+  let res = await fetch(`${API_URL}${path}`, { ...options, headers });
+
+  if (res.status === 401) {
+    localStorage.removeItem("apex_backend_token");
+    token = await ensureBackendToken(true);
+    headers.Authorization = `Bearer ${token}`;
+    res = await fetch(`${API_URL}${path}`, { ...options, headers });
+  }
+
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.error || `Request failed (${res.status})`);
+  }
+
+  if (res.status === 204) return null;
+  return res.json().catch(() => null);
+}
+
+async function syncFromBackend(silent = false) {
+  try {
+    const items = await apiRequest("/items", { method: "GET" });
+    const parsedBookings = [];
+    const parsedVips = [];
+
+    for (const item of items || []) {
+      if (!item || typeof item.title !== "string") continue;
+
+      if (item.title.startsWith("BOOKING::")) {
+        try {
+          const payload = JSON.parse(item.content);
+          parsedBookings.push({ ...payload, id: item.id });
+        } catch {}
+      } else if (item.title.startsWith("VIP::")) {
+        try {
+          const payload = JSON.parse(item.content);
+          parsedVips.push({ ...payload, id: item.id });
+        } catch {}
+      }
+    }
+
+    bookingsCache = parsedBookings;
+    vipMembersCache = parsedVips;
+    localStorage.setItem("apex_bookings_npr", JSON.stringify(bookingsCache));
+    localStorage.setItem("apex_vips_npr", JSON.stringify(vipMembersCache));
+
+    backendConnected = true;
+    offlineNotified = false;
+    updateDbStatusBadge(true, "POSTGRES SYNCED");
+
+    renderSlots();
+    renderSchedule();
+    syncVipState();
+  } catch (err) {
+    backendConnected = false;
+    updateDbStatusBadge(false, "DB OFFLINE");
+    if (!silent && !offlineNotified) {
+      offlineNotified = true;
+      toast("Backend offline — start Rust server on 127.0.0.1:8080 to sync database.", true);
+    }
+  }
+}
+
+function getBookings() {
+  return bookingsCache;
 }
 
 function getVipMembers() {
-  return JSON.parse(localStorage.getItem("apex_vips_npr") || "[]");
-}
-
-function saveVipMembers(list) {
-  localStorage.setItem("apex_vips_npr", JSON.stringify(list));
+  return vipMembersCache;
 }
 
 function getActiveVip() {
@@ -106,7 +224,7 @@ function setActiveVip(member) {
 }
 
 // =========================================================================
-// 3. STATE & DOM REFERENCES
+// 4. STATE & DOM REFERENCES
 // =========================================================================
 let activeSportFilter = "football";
 let selectedCourt = COURTS[0];
@@ -164,7 +282,7 @@ function toast(msg, isError = false) {
   el.className = isError ? "toast error" : "toast";
   el.textContent = msg;
   rack.appendChild(el);
-  setTimeout(() => el.remove(), 3400);
+  setTimeout(() => el.remove(), 3500);
 }
 
 function escapeHtml(text) {
@@ -180,7 +298,7 @@ function findValidVip(rawCode) {
 }
 
 // =========================================================================
-// 4. RENDER FUNCTIONS
+// 5. RENDER FUNCTIONS
 // =========================================================================
 function renderSportSelector() {
   showAllSportsBtn.classList.toggle("active", activeSportFilter === "all");
@@ -346,12 +464,17 @@ function renderSchedule() {
   `).join("");
 }
 
-window.cancelBooking = function (id) {
-  const updated = getBookings().filter((b) => String(b.id) !== String(id));
-  saveBookings(updated);
-  renderSlots();
-  renderSchedule();
-  toast("Slot released back to open schedule.");
+window.cancelBooking = async function (id) {
+  try {
+    await apiRequest(`/items/${id}`, { method: "DELETE" });
+    bookingsCache = bookingsCache.filter((b) => String(b.id) !== String(id));
+    localStorage.setItem("apex_bookings_npr", JSON.stringify(bookingsCache));
+    renderSlots();
+    renderSchedule();
+    toast("Slot released and removed from PostgreSQL.");
+  } catch (err) {
+    toast("Could not cancel booking — make sure Rust backend is running.", true);
+  }
 };
 
 function syncVipState() {
@@ -386,7 +509,7 @@ function syncVipState() {
 }
 
 // =========================================================================
-// 5. EVENT LISTENERS
+// 6. EVENT LISTENERS
 // =========================================================================
 showAllSportsBtn.addEventListener("click", () => {
   activeSportFilter = "all";
@@ -425,8 +548,9 @@ tabUnlock.addEventListener("click", () => {
   vipCreateForm.classList.add("hidden");
 });
 
-vipCreateForm.addEventListener("submit", (e) => {
+vipCreateForm.addEventListener("submit", async (e) => {
   e.preventDefault();
+  const submitBtn = vipCreateForm.querySelector("button[type='submit']");
   const name = document.getElementById("vip-name-input").value.trim();
   const vipId = document.getElementById("vip-id-input").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
 
@@ -435,29 +559,46 @@ vipCreateForm.addEventListener("submit", (e) => {
     return;
   }
 
-  const members = getVipMembers();
-  if (members.some((m) => m.vipId === vipId)) {
-    toast(`VIP ID "${vipId}" is already taken—choose another.`, true);
-    return;
+  submitBtn.disabled = true;
+  try {
+    await syncFromBackend(true);
+    if (getVipMembers().some((m) => m.vipId === vipId)) {
+      toast(`VIP ID "${vipId}" is already taken—choose another.`, true);
+      return;
+    }
+
+    const newMember = { name, vipId, createdAt: new Date().toISOString() };
+    const created = await apiRequest("/items", {
+      method: "POST",
+      body: JSON.stringify({
+        title: `VIP::${vipId}`,
+        content: JSON.stringify(newMember)
+      })
+    });
+
+    const savedMember = { ...newMember, id: created?.id || Date.now() };
+    vipMembersCache.push(savedMember);
+    localStorage.setItem("apex_vips_npr", JSON.stringify(vipMembersCache));
+    setActiveVip(savedMember);
+
+    vipCreateForm.reset();
+    syncVipState();
+    toast(`VIP ID "${vipId}" saved to PostgreSQL! 20% off unlocked.`);
+  } catch (err) {
+    toast("Cannot save VIP ID — make sure your Rust backend is running.", true);
+  } finally {
+    submitBtn.disabled = false;
   }
-
-  const newMember = { name, vipId, createdAt: new Date().toISOString() };
-  members.push(newMember);
-  saveVipMembers(members);
-  setActiveVip(newMember);
-
-  vipCreateForm.reset();
-  syncVipState();
-  toast(`VIP ID "${vipId}" created and activated! 20% off unlocked.`);
 });
 
-vipLoginForm.addEventListener("submit", (e) => {
+vipLoginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const lookup = document.getElementById("vip-existing-input").value.trim().toUpperCase();
+  await syncFromBackend(true);
   const found = findValidVip(lookup);
 
   if (!found) {
-    toast("VIP ID not found. Create your custom ID first.", true);
+    toast("VIP ID not found in database. Create your custom ID first.", true);
     return;
   }
 
@@ -474,52 +615,81 @@ document.getElementById("vip-logout-btn").addEventListener("click", () => {
   toast("Switched to Standard Entry.");
 });
 
-document.getElementById("booking-form").addEventListener("submit", (e) => {
+document.getElementById("booking-form").addEventListener("submit", async (e) => {
   e.preventDefault();
+  const submitBtn = document.getElementById("booking-form").querySelector("button[type='submit']");
 
   if (!selectedSlot) {
     toast("Select an open time slot first.", true);
     return;
   }
 
-  const enteredVip = bookingVipInput.value.trim().toUpperCase();
-  const validVip = findValidVip(enteredVip);
-  if (enteredVip && !validVip) {
-    toast("Invalid VIP ID. Clear it or create one in the VIP Club panel.", true);
-    return;
+  submitBtn.disabled = true;
+  try {
+    await syncFromBackend(true);
+
+    const alreadyTaken = getBookings().some(
+      (b) => b.courtId === selectedCourt.id && b.date === dateInput.value && b.timeSlot === selectedSlot
+    );
+    if (alreadyTaken) {
+      selectedSlot = null;
+      renderSlots();
+      toast("That slot was just booked! Please pick another open slot.", true);
+      return;
+    }
+
+    const enteredVip = bookingVipInput.value.trim().toUpperCase();
+    const validVip = findValidVip(enteredVip);
+    if (enteredVip && !validVip) {
+      toast("Invalid VIP ID. Clear it or create one in the VIP Club panel.", true);
+      return;
+    }
+
+    const basePrice = selectedCourt.price;
+    const finalPrice = validVip ? basePrice - Math.round(basePrice * 0.2) : basePrice;
+
+    const bookingPayload = {
+      ticketCode: `APX-${Math.floor(1000 + Math.random() * 9000)}`,
+      sport: selectedCourt.sport,
+      sportLabel: selectedCourt.sportLabel,
+      courtId: selectedCourt.id,
+      courtName: selectedCourt.name,
+      date: dateInput.value,
+      timeSlot: selectedSlot,
+      playerName: playerNameInput.value.trim(),
+      phone: playerPhoneInput.value.trim(),
+      vipId: validVip ? validVip.vipId : null,
+      price: finalPrice
+    };
+
+    const created = await apiRequest("/items", {
+      method: "POST",
+      body: JSON.stringify({
+        title: `BOOKING::${bookingPayload.courtId}::${bookingPayload.date}::${bookingPayload.timeSlot}`,
+        content: JSON.stringify(bookingPayload)
+      })
+    });
+
+    bookingsCache.push({ ...bookingPayload, id: created?.id || Date.now() });
+    localStorage.setItem("apex_bookings_npr", JSON.stringify(bookingsCache));
+
+    selectedSlot = null;
+    renderSlots();
+    renderSchedule();
+    toast(`Match saved to PostgreSQL! Pass #${bookingPayload.ticketCode} (${formatRs(finalPrice)}).`);
+  } catch (err) {
+    toast("Could not save booking — make sure your Rust backend is running.", true);
+  } finally {
+    submitBtn.disabled = false;
   }
-
-  const basePrice = selectedCourt.price;
-  const finalPrice = validVip ? basePrice - Math.round(basePrice * 0.2) : basePrice;
-
-  const newBooking = {
-    id: Date.now(),
-    ticketCode: `APX-${Math.floor(1000 + Math.random() * 9000)}`,
-    sport: selectedCourt.sport,
-    sportLabel: selectedCourt.sportLabel,
-    courtId: selectedCourt.id,
-    courtName: selectedCourt.name,
-    date: dateInput.value,
-    timeSlot: selectedSlot,
-    playerName: playerNameInput.value.trim(),
-    phone: playerPhoneInput.value.trim(),
-    vipId: validVip ? validVip.vipId : null,
-    price: finalPrice
-  };
-
-  const all = getBookings();
-  all.push(newBooking);
-  saveBookings(all);
-
-  selectedSlot = null;
-  renderSlots();
-  renderSchedule();
-  toast(`Match locked! Pass #${newBooking.ticketCode} confirmed (${formatRs(finalPrice)}).`);
 });
 
-// Initial Render
+// =========================================================================
+// 7. INITIALIZE & SYNC WITH POSTGRESQL
+// =========================================================================
 renderSportSelector();
 renderCourts();
 renderSlots();
 renderSchedule();
 syncVipState();
+syncFromBackend(false);
