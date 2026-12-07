@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APEX ARENA — Multi-Sport Turf &amp; Court Booking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- TOP BROADCAST HEADER -->
+  <header class="broadcast-bar">
+    <div class="broadcast-inner">
+      <a href="#" class="brand">
+        <div class="brand-flag">
+          <span></span><span></span><span></span>
+        </div>
+        <div>
+          <div class="brand-name">APEX <span class="red">ARENA</span></div>
+          <div class="brand-tag">LAHAN MULTI-SPORT &amp; TURF COMPLEX</div>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#choose-sport">Choose Sport</a>
+        <a href="#booking-desk">Book Slot</a>
+        <a href="#vip-club">VIP Club</a>
+        <a href="#about-us">About Us</a>
+      </nav>
+
+      <div class="broadcast-status">
+        <div class="ticker-pill">
+          <span class="live-dot"></span> OPEN 06:00 – 23:00
+        </div>
+        <div id="header-vip-badge" class="vip-header-pill">
+          STANDARD ENTRY
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO BANNER -->
+  <section class="hero-strip">
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <span class="kicker">6 SPORTS • 12 PRO COURTS &amp; TURFS • INSTANT BOOKING</span>
+        <h1>CHOOSE YOUR SPORT. <span class="red">OWN THE ARENA.</span></h1>
+        <p>Reserve FIFA-grade football turfs, box cricket arenas, and pro indoor courts in seconds—or create your own custom <strong>VIP Member ID</strong> for 20% off every match.</p>
+      </div>
+      <div class="hero-metrics">
+        <div class="metric-tile">
+          <strong>6</strong>
+          <span>SPORTS</span>
+        </div>
+        <div class="metric-tile">
+          <strong>20%</strong>
+          <span>VIP OFF</span>
+        </div>
+        <div class="metric-tile">
+          <strong>RS. 500+</strong>
+          <span>PER HOUR</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 1: CHOOSE WHICH SPORT TO PLAY -->
+  <section id="choose-sport" class="sport-showcase">
+    <div class="container">
+      <div class="showcase-head">
+        <div>
+          <span class="step-code">STEP 01 // DISCIPLINE SELECTOR</span>
+          <h2>Choose Which Sport You Want to Play</h2>
+        </div>
+        <button type="button" id="show-all-sports-btn" class="btn-outline-dark">
+          View All 12 Courts
+        </button>
+      </div>
+
+      <div id="sport-cards-grid" class="sport-cards-grid"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: COURT SELECTION, TIME SLOTS, TICKET CHECKOUT & VIP PADDOCK -->
+  <main id="booking-desk" class="container main-grid">
+    <!-- LEFT COLUMN -->
+    <div class="left-column">
+      <!-- STEP 02: COURT & DATE -->
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <span class="step-code">STEP 02 // VENUE &amp; DATE</span>
+            <h2 id="selected-sport-heading">Select Football Court</h2>
+          </div>
+          <div class="date-control">
+            <label for="booking-date">MATCH DATE</label>
+            <input type="date" id="booking-date" />
+          </div>
+        </div>
+
+        <div id="court-grid" class="court-grid"></div>
+      </section>
+
+      <!-- STEP 03: TIME SLOTS -->
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <span class="step-code">STEP 03 // SESSION SCHEDULE</span>
+            <h2>Pick Your Time Slot</h2>
+          </div>
+          <div class="slot-legend">
+            <span class="leg"><i class="swatch open"></i> Open</span>
+            <span class="leg"><i class="swatch active"></i> Selected</span>
+            <span class="leg"><i class="swatch taken"></i> Booked</span>
+          </div>
+        </div>
+
+        <div id="slots-grid" class="slots-grid"></div>
+      </section>
+
+      <!-- STEP 04: CHECKOUT & PERFORATED TICKET -->
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <span class="step-code">STEP 04 // REGISTRATION</span>
+            <h2>Lock In Your Match</h2>
+          </div>
+          <span id="open-slots-counter" class="mono-badge">13 SLOTS AVAILABLE</span>
+        </div>
+
+        <form id="booking-form" class="checkout-layout">
+          <div class="checkout-fields">
+            <div class="field-row">
+              <div class="field">
+                <label for="player-name">PLAYER OR TEAM NAME</label>
+                <input type="text" id="player-name" placeholder="e.g. Aarav / Lahan United" required />
+              </div>
+              <div class="field">
+                <label for="player-phone">CONTACT NUMBER</label>
+                <input type="tel" id="player-phone" placeholder="e.g. 9841000000" required />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="booking-vip-id">VIP MEMBER ID (OPTIONAL — 20% OFF ALL SPORTS)</label>
+              <input type="text" id="booking-vip-id" placeholder="Enter your VIP ID (e.g. APEX99 or STRIKER7)" />
+              <div id="vip-status-hint" class="field-note">
+                Don't have a VIP ID? Create your own custom ID in the VIP Club panel →
+              </div>
+            </div>
+          </div>
+
+          <!-- PERFORATED MATCH TICKET STUB -->
+          <div class="ticket-stub">
+            <div class="ticket-top">
+              <span>OFFICIAL MATCH PASS</span>
+              <span id="ticket-sport-tag" class="ticket-sport">FOOTBALL</span>
+            </div>
+            <div class="ticket-body">
+              <div class="ticket-row">
+                <span>VENUE</span>
+                <strong id="summary-court">Turf 01 — 5v5 Cage</strong>
+              </div>
+              <div class="ticket-row">
+                <span>DATE &amp; TIME</span>
+                <strong id="summary-slot">Select a time slot</strong>
+              </div>
+              <div class="ticket-row">
+                <span>COURT FEE</span>
+                <span id="summary-base" class="mono">Rs. 1,600</span>
+              </div>
+              <div id="summary-vip-row" class="ticket-row vip-deduction hidden">
+                <span>VIP DISCOUNT (20%)</span>
+                <span id="summary-discount" class="mono">-Rs. 320</span>
+              </div>
+            </div>
+            <div class="ticket-cut"></div>
+            <div class="ticket-bottom">
+              <div class="total-row">
+                <span>TOTAL PAYABLE</span>
+                <strong id="summary-total" class="mono">Rs. 1,600</strong>
+              </div>
+              <button type="submit" class="btn btn-red">
+                CONFIRM &amp; LOCK SLOT
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- LIVE MATCH SCHEDULE BOARD -->
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <span class="step-code">LIVE TIMING BOARD</span>
+            <h2>Booked Matches</h2>
+          </div>
+          <span id="booked-counter" class="mono-badge">0 BOOKED</span>
+        </div>
+        <div id="booked-list" class="schedule-list"></div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN: VIP CLUB -->
+    <aside id="vip-club" class="right-column">
+      <div class="vip-box">
+        <div class="vip-box-header">
+          <span class="vip-kicker">ALL-ACCESS MEMBERSHIP</span>
+          <h2>VIP PADDOCK PASS</h2>
+          <p>Create your own custom VIP ID to get <strong>20% off</strong> across Football, Cricket, Badminton, Tennis, Table Tennis &amp; Pickleball.</p>
+        </div>
+
+        <!-- PHYSICAL-STYLE METALLIC VIP CARD PREVIEW -->
+        <div id="vip-pass-card" class="paddock-card">
+          <div class="paddock-top">
+            <span class="paddock-org">APEX ARENA • VIP</span>
+            <span id="pass-state-tag" class="paddock-state">PREVIEW</span>
+          </div>
+          <div class="paddock-middle">
+            <div class="paddock-label">MEMBER ID</div>
+            <div id="pass-id-display" class="paddock-id">YOUR-CUSTOM-ID</div>
+          </div>
+          <div class="paddock-bottom">
+            <div>
+              <div class="paddock-label">HOLDER</div>
+              <div id="pass-holder-display" class="paddock-holder">GUEST ATHLETE</div>
+            </div>
+            <div class="paddock-barcode" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <!-- ACTIVE VIP BAR -->
+        <div id="vip-logged-bar" class="vip-logged-bar hidden">
+          <div>
+            <strong>VIP PASS ACTIVE</strong>
+            <span>20% discount applied automatically</span>
+          </div>
+          <button type="button" id="vip-logout-btn" class="btn btn-dark-outline">Switch ID</button>
+        </div>
+
+        <!-- CREATE OR LOGIN TABS -->
+        <div id="vip-forms-wrap">
+          <div class="mode-tabs">
+            <button type="button" id="tab-mint" class="mode-tab active">Create Custom VIP ID</button>
+            <button type="button" id="tab-unlock" class="mode-tab">Use Existing ID</button>
+          </div>
+
+          <form id="vip-create-form">
+            <div class="field">
+              <label for="vip-name-input">YOUR FULL NAME</label>
+              <input type="text" id="vip-name-input" placeholder="Enter your name" required />
+            </div>
+            <div class="field">
+              <label for="vip-id-input">CHOOSE YOUR VIP ID (3–14 CHARS)</label>
+              <input type="text" id="vip-id-input" placeholder="e.g. APEX99, ROHIT45, STRIKER10" maxlength="14" required />
+            </div>
+            <button type="submit" class="btn btn-gold">
+              CREATE VIP ID &amp; ACTIVATE
+            </button>
+          </form>
+
+          <form id="vip-login-form" class="hidden">
+            <div class="field">
+              <label for="vip-existing-input">ENTER YOUR VIP ID</label>
+              <input type="text" id="vip-existing-input" placeholder="e.g. APEX99" required />
+            </div>
+            <button type="submit" class="btn btn-gold">
+              ACTIVATE VIP ID
+            </button>
+          </form>
+        </div>
+
+        <div class="vip-benefits">
+          <div class="benefit-item"><span>01</span> 20% off every court &amp; turf booking in Rs.</div>
+          <div class="benefit-item"><span>02</span> Gold VIP badge on the live match board</div>
+          <div class="benefit-item"><span>03</span> Free match balls, shuttlecocks &amp; bibs</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- SECTION 3: ABOUT US SECTION -->
+  <section id="about-us" class="about-section">
+    <div class="container about-grid">
+      <div class="about-story">
+        <span class="step-code">ABOUT US // APEX ARENA</span>
+        <h2>BUILT FOR SERIOUS ATHLETES &amp; NIGHT-MATCH SQUADS.</h2>
+        <p>
+          Located in <strong>Lahan, Madhesh Province</strong>, <strong>APEX ARENA</strong> brings 12 championship-grade courts and turfs together in one dedicated sports complex. Whether your squad is playing late-night 5v5 football, high-speed box cricket, or competitive badminton, tennis, table tennis, and pickleball—every surface is engineered for tournament performance.
+        </p>
+        <p>
+          No phone-call delays or double-booked pitches: pick your sport, view real-time hourly availability, and lock in your court with transparent pricing in Nepali Rupees.
+        </p>
+
+        <div class="about-pillars">
+          <div class="pillar">
+            <strong>PRO-GRADE SURFACES</strong>
+            <span>FIFA-certified synthetic football turf, cushioned acrylic tennis courts, and BWF-standard indoor mats.</span>
+          </div>
+          <div class="pillar">
+            <strong>STADIUM FLOODLIGHTS</strong>
+            <span>Anti-glare LED lighting towers built for crisp night visibility from 6:00 AM through 11:00 PM.</span>
+          </div>
+          <div class="pillar">
+            <strong>CLUBHOUSE &amp; GEAR</strong>
+            <span>Changing rooms, shower facilities, free parking, hydration lounge, and complimentary bibs &amp; match balls.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="about-info-card">
+        <div class="info-card-header">ARENA HQ &amp; TIMINGS</div>
+        <div class="info-row">
+          <span>LOCATION</span>
+          <strong>Hospital Chowk Sports Belt, Lahan, Madhesh Province, Nepal</strong>
+        </div>
+        <div class="info-row">
+          <span>OPERATING HOURS</span>
+          <strong>06:00 AM – 11:00 PM (Open 7 Days)</strong>
+        </div>
+        <div class="info-row">
+          <span>SPORTS AVAILABLE</span>
+          <strong>Football, Cricket, Badminton, Tennis, Table Tennis, Pickleball</strong>
+        </div>
+        <div class="info-row">
+          <span>BOOKING DESK</span>
+          <strong>+977 033-560199 • desk@apexarena.com.np</strong>
+        </div>
+        <a href="#choose-sport" class="btn btn-red" style="display:block;text-align:center;text-decoration:none;margin-top:16px;">
+          BOOK A COURT NOW
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© 2026 APEX ARENA NEPAL. ALL RIGHTS RESERVED.</span>
+      <span>ALL PRICES IN NEPALI RUPEES (RS.)</span>
+    </div>
+  </footer>
+
+  <div id="toast-rack" class="toast-rack"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
